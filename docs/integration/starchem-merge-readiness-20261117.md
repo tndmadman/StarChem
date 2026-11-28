@@ -72,3 +72,12 @@ Do not relax the 20% limit or count a prior-head pass as a final-head pass.
 The comprehensive branch semantic audit, automated final-head CI,
 real Windows/multiplayer acceptance, 900-second TCP soak, rollback tests,
 and genuine first-Hauler campaign run remain necessary.
+
+
+## 2026-11-28 checkpoint
+
+**NOT READY — BLOCKERS REMAIN.**
+
+Corrected structural audit: [`46167944662`](https://github.com/tndmadman/StarChem/actions/runs/46167944662) on `650cdd513958f21a6566e0bdb15d6f6244748590` (2026-11-28), 296 refs, 152 INTEGRATED, 143 BLOCKED, 1 BASELINE. Local isolated regression failed before the fix and passed afterward; CI also passed the regression and full structural audit.
+
+PRs #453–#461 are verified ancestors of the audited candidate. No application source changes were made. The audit bug is repaired, not the 143 divergent semantic reviews. All 27 recorded prior-head PR workflows passed, including both render gates, but the inspected TCP soaks were 6 and 30 seconds. A candidate-specific PR trigger for the full 900-second soak is added. Recheck all mandatory workflows on the new exact head. Real Windows/independent-client gameplay, first-Hauler progression, full save corruption/migration and sustained stress remain unresolved. Keep main and release tags unchanged, PR #462 draft, no auto-merge/publication.

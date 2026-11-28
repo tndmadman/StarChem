@@ -85,3 +85,51 @@ This section adds evidence without changing any earlier NOT RUN into PASS.
   ten corrupted-load tests, and actual first-Hauler progression remain NOT RUN.
 
 Do not merge from a static source review or partial workflow results.
+
+
+## 2026-11-28 evidence checkpoint
+
+Evidence checkpoint: `7eb2f8955edf0eb8c9625e8205c54910438f305e` (2026-11-18); these results do not certify a later commit.
+
+| Workflow | Run | Result |
+|---|---|---|
+| Game Swing UI Validation | [44216079920](https://github.com/tndmadman/StarChem/actions/runs/44216079920) | success |
+| AI Stress | [44216080339](https://github.com/tndmadman/StarChem/actions/runs/44216080339) | success |
+| Branch Structural Audit | [44216080188](https://github.com/tndmadman/StarChem/actions/runs/44216080188) | success |
+| Graphics Integration Validation | [44216080357](https://github.com/tndmadman/StarChem/actions/runs/44216080357) | success |
+| Research validation | [44216080176](https://github.com/tndmadman/StarChem/actions/runs/44216080176) | success |
+| TLS identity and private storage validation | [44216079881](https://github.com/tndmadman/StarChem/actions/runs/44216079881) | success |
+| Ship Visual Validation | [44216080315](https://github.com/tndmadman/StarChem/actions/runs/44216080315) | success |
+| Security Integration Validation | [44216080322](https://github.com/tndmadman/StarChem/actions/runs/44216080322) | success |
+| Diplomacy Validation | [44216080333](https://github.com/tndmadman/StarChem/actions/runs/44216080333) | success |
+| Ambient Graphics Validation | [44216080383](https://github.com/tndmadman/StarChem/actions/runs/44216080383) | success |
+| Visual Content Validation | [44216079819](https://github.com/tndmadman/StarChem/actions/runs/44216079819) | success |
+| AI Validation | [44216080167](https://github.com/tndmadman/StarChem/actions/runs/44216080167) | success |
+| Solo Save Load Validation | [44216080250](https://github.com/tndmadman/StarChem/actions/runs/44216080250) | success |
+| Feature Rollup Validation | [44216080228](https://github.com/tndmadman/StarChem/actions/runs/44216080228) | success |
+| Galaxy Event Validation | [44216080249](https://github.com/tndmadman/StarChem/actions/runs/44216080249) | success |
+| StarChem v1.8 Release Candidate | [44216079725](https://github.com/tndmadman/StarChem/actions/runs/44216079725) | success |
+| Observer Session Validation | [44216080462](https://github.com/tndmadman/StarChem/actions/runs/44216080462) | success |
+| Station Visual Validation | [44216079785](https://github.com/tndmadman/StarChem/actions/runs/44216079785) | success |
+| Scenario Validation | [44216080224](https://github.com/tndmadman/StarChem/actions/runs/44216080224) | success |
+| Windows Observation Store | [44216080304](https://github.com/tndmadman/StarChem/actions/runs/44216080304) | success |
+| Orbital Resource Belt Radar Validation | [44216080201](https://github.com/tndmadman/StarChem/actions/runs/44216080201) | success |
+| Celestial Gameplay Validation | [44216080254](https://github.com/tndmadman/StarChem/actions/runs/44216080254) | success |
+| Release StarChem | [44216080295](https://github.com/tndmadman/StarChem/actions/runs/44216080295) | success |
+| Java CI | [44216080284](https://github.com/tndmadman/StarChem/actions/runs/44216080284) | success |
+| CI | [44216079777](https://github.com/tndmadman/StarChem/actions/runs/44216079777) | success |
+| Multiplayer JOIN lifecycle verification | [44216079765](https://github.com/tndmadman/StarChem/actions/runs/44216079765) | success |
+| Render Performance | [44216079961](https://github.com/tndmadman/StarChem/actions/runs/44216079961) | success |
+
+Corrected structural audit: [`46167944662`](https://github.com/tndmadman/StarChem/actions/runs/46167944662) on `650cdd513958f21a6566e0bdb15d6f6244748590` (2026-11-28), 296 refs, 152 INTEGRATED, 143 BLOCKED, 1 BASELINE. Local isolated regression failed before the fix and passed afterward; CI also passed the regression and full structural audit.
+
+| Acceptance gate | Result | Evidence |
+|---|---|---|
+| Canonical build and regression wall (prior head) | PASS | CI and release workflows above |
+| Paired 33-scene render gate (prior head) | PASS | Render Performance logs confirm five pairs, unchanged threshold |
+| Sustained p50 graphics gate (prior head) | PASS | Graphics Integration Validation logs |
+| Automated solo and network validators (prior head) | PASS | Solo Save Load and JOIN lifecycle logs |
+| Full 900-second TCP soak | NOT RUN in inspected results | 6-second smoke and 30-second RC soak only; candidate PR trigger added |
+| Historical semantic audit | BLOCKED | 143 refs remain; branch-reconciliation.md |
+| Windows graphical, independent clients, actual Hauler progression, full save corruption/migration, 60-minute stress | BLOCKED | No runnable local full checkout or physical Windows environment |
+| New exact-head CI | NOT YET VERIFIED | Check PR #462 after this documentation/soak-trigger commit; no prior-head result is a final-head pass |
