@@ -73,16 +73,29 @@ def inspect_branch(ref: str, sha: str, main_sha: str, candidate_sha: str,
     # merge commits; use these counts as triage evidence, not a final verdict.
     unique_commits = git("log", "--cherry-pick", "--right-only", "--no-merges",
                          "--format=%H", f"{candidate_sha}...{sha}")
-    branch_files = git("diff", "--name-only", merge_base, sha)
-    differing_files = git("diff", "--name-only", sha, candidate_sha)
+    # Disable rename detection: both sides of a rename must be compared. Net
+    # merge-base-to-head changes include merge-resolution edits, unlike cherry.
+    branch_files = git("diff", "--no-renames", "--name-only", merge_base, sha)
+    differing_files = git("diff", "--no-renames", "--name-only", sha, candidate_sha)
     files_changed = branch_files.splitlines() if branch_files else []
     differing = differing_files.splitlines() if differing_files else []
+    changed_set = set(files_changed)
+    unmatched = sorted(changed_set.intersection(differing))
+    matched = sorted(changed_set.difference(differing))
+    # A complete path match is strong evidence of preserved net edits, but
+    # interactions with newer files still need semantic/behavioral review.
+    net_evidence = ("NO_NET_CHANGES" if not changed_set else
+                    "ALL_NET_PATHS_MATCH" if not unmatched else "UNMATCHED_NET_PATHS")
     return {
         "branch": ref, "head_sha": sha, "tree_sha": branch_tree,
         "main_behind": main_behind, "main_ahead": main_ahead,
         "candidate_behind": cand_behind, "candidate_ahead": cand_ahead,
         "merge_base_sha": merge_base,
         "patch_unique_nonmerge_commits": len(unique_commits.splitlines()) if unique_commits else 0,
+        "patch_unique_commit_shas": unique_commits.splitlines() if unique_commits else [],
+        "net_path_evidence": net_evidence,
+        "matched_net_path_count": len(matched), "unmatched_net_path_count": len(unmatched),
+        "matched_net_paths": matched, "unmatched_net_paths": unmatched,
         "branch_changed_file_count": len(files_changed),
         "candidate_differing_file_count": len(differing),
         "branch_changed_files": files_changed,
@@ -116,6 +129,10 @@ def main() -> int:
                              args.main, args.candidate)
         rows.append(row)
         print(f"[{i}/{len(branches)}] {ref}: {row['classification']}", file=sys.stderr)
+        if row['classification'] == 'BLOCKED':
+            print(f"NET_PATH_EVIDENCE {ref} {row['net_path_evidence']} "
+                  f"matched={row['matched_net_path_count']} unmatched={row['unmatched_net_path_count']}",
+                  file=sys.stderr)
 
     directory = Path(args.out_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -128,7 +145,8 @@ def main() -> int:
     columns = ["branch", "head_sha", "tree_sha", "main_behind", "main_ahead",
                "candidate_behind", "candidate_ahead", "merge_base_sha",
                "patch_unique_nonmerge_commits", "branch_changed_file_count",
-               "candidate_differing_file_count", "classification", "justification"]
+               "candidate_differing_file_count", "net_path_evidence", "matched_net_path_count",
+               "unmatched_net_path_count", "classification", "justification"]
     with (directory / "remote-branch-evidence.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()

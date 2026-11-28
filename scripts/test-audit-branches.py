@@ -33,6 +33,48 @@ class RemoteBranchesTest(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+    def test_net_path_evidence_includes_deleted_paths_and_ignores_unrelated_changes(self):
+        previous = Path.cwd()
+        with tempfile.TemporaryDirectory() as directory:
+            try:
+                os.chdir(directory)
+                audit.git("init", "-q", "-b", "main")
+                audit.git("config", "user.name", "Audit Test")
+                audit.git("config", "user.email", "audit@example.invalid")
+                Path("old.txt").write_text("old")
+                audit.git("add", ".")
+                audit.git("commit", "-m", "base")
+                base = audit.git("rev-parse", "HEAD")
+                audit.git("switch", "-c", "historical")
+                audit.git("mv", "old.txt", "new.txt")
+                audit.git("commit", "-m", "historical rename")
+                historical = audit.git("rev-parse", "HEAD")
+                audit.git("switch", "main")
+                audit.git("mv", "old.txt", "new.txt")
+                Path("unrelated.txt").write_text("newer")
+                audit.git("add", ".")
+                audit.git("commit", "-m", "candidate rename and unrelated work")
+                candidate = audit.git("rev-parse", "HEAD")
+
+                def inspect(candidate_sha):
+                    return audit.inspect_branch("origin/historical", historical, base,
+                                                candidate_sha, audit.git("rev-parse", candidate_sha + "^{tree}"),
+                                                "origin/main", "origin/candidate")
+
+                row = inspect(candidate)
+                self.assertEqual(row["classification"], "BLOCKED")
+                self.assertEqual(row["net_path_evidence"], "ALL_NET_PATHS_MATCH")
+                self.assertEqual(row["matched_net_paths"], ["new.txt", "old.txt"])
+                self.assertEqual(row["unmatched_net_paths"], [])
+                Path("old.txt").write_text("incorrectly retained")
+                audit.git("add", ".")
+                audit.git("commit", "-m", "reintroduce deleted path")
+                row = inspect(audit.git("rev-parse", "HEAD"))
+                self.assertEqual(row["net_path_evidence"], "UNMATCHED_NET_PATHS")
+                self.assertEqual(row["unmatched_net_paths"], ["old.txt"])
+            finally:
+                os.chdir(previous)
+
 
 if __name__ == "__main__":
     unittest.main()

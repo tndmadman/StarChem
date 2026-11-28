@@ -46,6 +46,12 @@ public final class TcpJoinLifecycleValidator {
                     && harness.serverNetwork.serverInitialSyncBuilds(second.playerId()) == 1,
                     "a healthy join rebuilt the full authoritative initial snapshot");
 
+            // A duplicate WELCOME must preserve the current authoritative radar view.
+            // Seed it from the actual server projection, then inspect immediately
+            // after the handler runs so a later radar refresh cannot mask a reset.
+            assertDuplicateWelcomePreservesRadar(harness, first);
+            assertDuplicateWelcomePreservesRadar(harness, second);
+
             // Repeat JOIN and RESUME after READY on the same authenticated sockets,
             // then deliver a real duplicate WELCOME. Neither side may demote READY
             // or serialize another initial authoritative world snapshot.
@@ -116,6 +122,22 @@ public final class TcpJoinLifecycleValidator {
                     "lost initial VIEW_SYNC did not use exactly one bounded replay");
             assertStarter(harness.serverWorld, slow.playerId());
         }
+    }
+
+    private static void assertDuplicateWelcomePreservesRadar(TcpIntegrationHarness harness,
+                                                               TcpIntegrationHarness.TestClient client) {
+        World world = client.world();
+        String owner = client.playerId();
+        String prefix = "RADAR_BELT_VIEW|";
+        String packet = RadarBeltTrackingSystem.packet(harness.serverWorld, owner, world.activeSystemId());
+        require(packet.startsWith(prefix), "missing authoritative radar projection");
+        RadarBeltTrackingSystem.applyClient(world, packet.substring(prefix.length()));
+        RadarBeltTrackingSystem.View before = RadarBeltTrackingSystem.view(world, owner);
+        require(!before.radars().isEmpty(), "test requires a populated client radar view");
+        client.network().replayAcceptedWelcomeLocallyForTest();
+        require(before.equals(RadarBeltTrackingSystem.view(world, owner)),
+                "duplicate WELCOME cleared the authoritative radar view");
+        require(client.network().clientConnected(), "local WELCOME replay demoted READY");
     }
 
     private static void assertStarter(World world, String playerId) {

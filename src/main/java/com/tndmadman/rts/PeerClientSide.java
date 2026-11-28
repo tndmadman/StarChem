@@ -112,6 +112,13 @@ final class PeerClientSide {
             if (!sessionToken.isBlank()) sendControlToServer(resumeMessage());
         }
     }
+    /** Deterministic handler replay for the isolated lifecycle validator. */
+    void replayAcceptedWelcomeForTest() {
+        if (state != ConnectionState.CONNECTED || sessionToken.isBlank()) {
+            throw new IllegalStateException("WELCOME replay requires an authenticated READY client.");
+        }
+        readWelcome(new String[] {"WELCOME", localPlayerId, config.playerName, "0", "SESSION", sessionToken});
+    }
     String viewedSystemId() { return viewedSystemId; }
     long pendingViewRevision() { return pendingViewRevision; }
     boolean viewSwitchPending() { return viewRequestPending; }
@@ -386,8 +393,6 @@ final class PeerClientSide {
     void readSeed(String seed) { try { world.useSystemSeed(Long.parseLong(seed)); } catch (NumberFormatException ignored) { } }
     void readWelcome(String[] parts) {
         if (parts.length < 4) return;
-        RadarBeltTrackingSystem.clear(world);
-        RadarBeltTrackingSystem.markClient(world);
         int rgb;
         try { rgb = Integer.parseInt(parts[3]); }
         catch (NumberFormatException ex) { throw new SnapshotDecodeException("Malformed WELCOME packet: player color is not numeric."); }
@@ -416,6 +421,9 @@ final class PeerClientSide {
             return;
         }
         if (state != ConnectionState.JOINING && state != ConnectionState.RECONNECTING) return;
+        // Only a newly accepted generation invalidates the previous radar projection.
+        RadarBeltTrackingSystem.clear(world);
+        RadarBeltTrackingSystem.markClient(world);
         ConnectionState previousState = state;
         if (derivedScopedCredential && PasswordAuth.validVerifier(authServerFingerprint)
                 && PasswordAuth.decodeHex(authScopedSalt).length == 16

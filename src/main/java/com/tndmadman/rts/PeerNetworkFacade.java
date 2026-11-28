@@ -153,6 +153,10 @@ final class PeerNetwork implements CommandSink {
     int clientSyncTransitions() { return client == null ? 0 : client.syncTransitions(); }
     void discardNextInitialViewForTest() { if (client != null) client.discardNextInitialViewForTest(); }
     void sendDuplicateHandshakeForTest() { if (client != null) client.duplicateHandshakeForTest(); }
+    void replayAcceptedWelcomeLocallyForTest() {
+        if (client == null) throw new IllegalStateException("Client required for WELCOME replay.");
+        client.replayAcceptedWelcomeForTest();
+    }
     void replayWelcomeForTest(String playerId) {
         if (server != null) server.replayWelcomeForTest(server.connectionIdForPlayer(playerId));
     }
