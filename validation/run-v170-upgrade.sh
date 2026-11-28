@@ -41,8 +41,12 @@ cp "$GENERATOR" "$OLD/src/main/java/com/tndmadman/rts/V170FixtureGenerator.java"
 gradle -p "$OLD" classes --no-daemon
 (
   cd "$OLD"
+  OLD_CP='build/classes/java/main:build/resources/main'
+  if command -v cygpath >/dev/null 2>&1; then
+    OLD_CP="$(cygpath -wp "$OLD_CP")"
+  fi
   java -Djava.awt.headless=true \
-    -cp 'build/classes/java/main:build/resources/main' \
+    -cp "$OLD_CP" \
     com.tndmadman.rts.V170FixtureGenerator "$FIXTURE"
 )
 

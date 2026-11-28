@@ -407,12 +407,14 @@ final class ClientCredentialVault {
     }
 
     private static final class DpapiBackend extends FileBackend {
-        private static final String PROTECT = "$v=[Console]::In.ReadToEnd();"
+        private static final String PROTECT = "Add-Type -AssemblyName System.Security;"
+                + "$v=[Console]::In.ReadToEnd();"
                 + "$b=[Text.Encoding]::UTF8.GetBytes($v);"
                 + "$p=[Security.Cryptography.ProtectedData]::Protect($b,$null,"
                 + "[Security.Cryptography.DataProtectionScope]::CurrentUser);"
                 + "[Console]::Out.Write([Convert]::ToBase64String($p))";
-        private static final String UNPROTECT = "$v=[Console]::In.ReadToEnd();"
+        private static final String UNPROTECT = "Add-Type -AssemblyName System.Security;"
+                + "$v=[Console]::In.ReadToEnd();"
                 + "$b=[Convert]::FromBase64String($v);"
                 + "$p=[Security.Cryptography.ProtectedData]::Unprotect($b,$null,"
                 + "[Security.Cryptography.DataProtectionScope]::CurrentUser);"
