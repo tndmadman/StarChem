@@ -161,11 +161,7 @@ public final class DevAccessPolicyValidator {
     }
 
     private static void securePermissions(Path path) throws Exception {
-        PosixFileAttributeView posix = Files.getFileAttributeView(path, PosixFileAttributeView.class);
-        if (posix != null) {
-            Files.setPosixFilePermissions(path, EnumSet.of(PosixFilePermission.OWNER_READ,
-                    PosixFilePermission.OWNER_WRITE));
-        }
+        PrivateFileSecurity.secureFile(path);
     }
 
     private static Config parseLegacy(String[] args) {
