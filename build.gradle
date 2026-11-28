@@ -527,6 +527,7 @@ tasks.register('validateGalaxyEventCore', JavaExec) {
     dependsOn tasks.named('classes')
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.tndmadman.rts.GalaxyEventValidator'
+    jvmArgs '-Djava.awt.headless=true'
 }
 
 tasks.register('validateGalaxyEventPersistence', JavaExec) {

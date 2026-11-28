@@ -2,7 +2,6 @@ package com.tndmadman.rts;
 
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
-import javax.swing.JRootPane;
 import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
 import java.awt.*;
@@ -221,15 +220,18 @@ final class StationPresentation {
 
     private static void installPresentationOverlay(GamePanel panel) {
         if (panel == null) return;
-        JRootPane root = SwingUtilities.getRootPane(panel);
-        if (root == null) return;
-        JLayeredPane layeredPane = root.getLayeredPane();
+        JLayeredPane layeredPane = presentationLayerFor(panel);
         if (layeredPane == null) return;
         presentationOverlay = new PresentationOverlay();
-        layeredPane.add(presentationOverlay, JLayeredPane.PALETTE_LAYER);
+        layeredPane.add(presentationOverlay, Integer.valueOf(JLayeredPane.DEFAULT_LAYER.intValue() + 50));
         syncOverlayBounds();
     }
 
+    static JLayeredPane presentationLayerFor(Component panel) {
+        // Stay inside the game's layer stack so consoles and tutorials cover the inspector.
+        return panel == null ? null
+                : (JLayeredPane) SwingUtilities.getAncestorOfClass(JLayeredPane.class, panel);
+    }
     private static void detachPresentationOverlay() {
         if (presentationOverlay == null) return;
         Container parent = presentationOverlay.getParent();
