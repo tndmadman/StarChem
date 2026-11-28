@@ -48,6 +48,7 @@ public final class ClientCredentialVaultValidator {
             validateRememberOptOut(root.resolve("opt-out"));
             validateClearAll(root.resolve("clear"));
             validatePermissionFailure(root.resolve("failure"));
+            validateWindowsDpapi(root.resolve("dpapi"));
             String diagnostics = capturedErr.toString(StandardCharsets.UTF_8);
             require(!diagnostics.contains(TOKEN) && !diagnostics.contains(AUTH) && !diagnostics.contains(SCOPED),
                     "credential values leaked into diagnostics");
@@ -62,6 +63,27 @@ public final class ClientCredentialVaultValidator {
         }
     }
 
+    private static void validateWindowsDpapi(Path directory) throws Exception {
+        if (!System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")) return;
+        Paths paths = configure(directory);
+        System.setProperty(VAULT_MODE, "auto");
+        ClientCredentialVault.resetForTests();
+        require("Windows DPAPI".equals(ClientCredentialVault.backendName()),
+                "Windows native credential backend was not selected");
+        ClientCredentialVault.save("native-roundtrip", TOKEN);
+        ClientCredentialVault.resetForTests();
+        require(TOKEN.equals(ClientCredentialVault.load("native-roundtrip")),
+                "Windows DPAPI credential did not survive backend restart");
+        try (var files = Files.list(paths.vault().resolve("dpapi"))) {
+            for (Path file : files.toList()) {
+                require(!Files.readString(file).contains(TOKEN), "Windows DPAPI stored plaintext credentials");
+                assertOwnerOnly(file, false);
+            }
+        }
+        ClientCredentialVault.delete("native-roundtrip");
+        require(ClientCredentialVault.load("native-roundtrip") == null,
+                "Windows DPAPI credential remained after deletion");
+    }
     private static void validateProtectedPersistence(Path directory) throws Exception {
         Paths paths = configure(directory);
         Config config = Config.join("Vault Client", "127.0.0.1", 51111, false);

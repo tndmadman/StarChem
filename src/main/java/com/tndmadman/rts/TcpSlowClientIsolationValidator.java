@@ -22,7 +22,7 @@ public final class TcpSlowClientIsolationValidator {
 
             proxy.pauseServerToClient();
             awaitPauseAcknowledgement(harness, proxy, 3_000);
-            long slowSequenceBefore = awaitSnapshotQuiescence(slow, 3_000, 250);
+            long slowSequenceBefore = awaitSnapshotQuiescence(harness, slow, 3_000, 250);
             long healthySequenceBefore = healthy.network().clientSnapshotSequence();
             for (int i = 0; i < 450; i++) {
                 harness.setAuthoritativePosition(slow.playerId(), slowUnit.unitId, 1800 + i, 2100 + Math.sin(i / 10.0) * 120);
@@ -66,7 +66,8 @@ public final class TcpSlowClientIsolationValidator {
                 "fault proxy did not acknowledge the downstream pause");
     }
 
-    private static long awaitSnapshotQuiescence(TcpIntegrationHarness.TestClient client,
+    private static long awaitSnapshotQuiescence(TcpIntegrationHarness harness,
+                                                TcpIntegrationHarness.TestClient client,
                                                 long timeoutMillis,
                                                 long quietMillis) throws Exception {
         long deadline = System.nanoTime() + Math.max(0, timeoutMillis) * 1_000_000L;
@@ -74,7 +75,7 @@ public final class TcpSlowClientIsolationValidator {
         long observed = client.network().clientSnapshotSequence();
         long quietSince = System.nanoTime();
         while (System.nanoTime() < deadline) {
-            Thread.sleep(10);
+            harness.tick(); // Drain snapshots already buffered before the proxy pause barrier.
             long now = System.nanoTime();
             long current = client.network().clientSnapshotSequence();
             if (current != observed) {

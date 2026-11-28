@@ -8,15 +8,29 @@ import java.util.Set;
 public final class SnapshotHardeningValidator {
     private SnapshotHardeningValidator() { }
 
-    public static void main(String[] args) {
-        validateStrictWireDecoding();
-        validatePackedSystemRoundTrip();
-        validateResearchRoundTrip();
-        validateObjectiveRoundTrip();
-        validateCountAndNumericLimits();
-        validateAtomicApplicationAndRecovery();
-        validateViewSwitchRecovery();
-        System.out.println("StarChem snapshot hardening validation passed.");
+    public static void main(String[] args) throws Exception {
+        java.nio.file.Path storage = java.nio.file.Files.createTempDirectory("starchem-snapshot-hardening-");
+        String previousStore = System.getProperty("starchem.sessionStore");
+        System.setProperty("starchem.sessionStore", storage.resolve("sessions.properties").toString());
+        try {
+            validateStrictWireDecoding();
+            validatePackedSystemRoundTrip();
+            validateResearchRoundTrip();
+            validateObjectiveRoundTrip();
+            validateCountAndNumericLimits();
+            validateAtomicApplicationAndRecovery();
+            validateViewSwitchRecovery();
+            System.out.println("StarChem snapshot hardening validation passed.");
+        } finally {
+            if (previousStore == null) System.clearProperty("starchem.sessionStore");
+            else System.setProperty("starchem.sessionStore", previousStore);
+            ClientCredentialVault.resetForTests();
+            try (var paths = java.nio.file.Files.walk(storage)) {
+                for (var entry : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    java.nio.file.Files.deleteIfExists(entry);
+                }
+            }
+        }
     }
 
     private static void validateStrictWireDecoding() {

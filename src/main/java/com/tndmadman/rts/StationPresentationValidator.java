@@ -10,6 +10,7 @@ public final class StationPresentationValidator {
     private StationPresentationValidator() { }
 
     public static void main(String[] args) {
+        validatePresentationLayerScope();
         validateNormalStationsStayClean();
         validateCriticalWarningPriority();
         validatePresentationDoesNotMutateStationState();
@@ -18,6 +19,17 @@ public final class StationPresentationValidator {
         System.out.println("Station presentation validation passed.");
     }
 
+    private static void validatePresentationLayerScope() {
+        javax.swing.JRootPane windowRoot = new javax.swing.JRootPane();
+        javax.swing.JLayeredPane gameLayers = new javax.swing.JLayeredPane();
+        javax.swing.JPanel gameSurface = new javax.swing.JPanel();
+        windowRoot.setContentPane(gameLayers);
+        gameLayers.add(gameSurface, javax.swing.JLayeredPane.DEFAULT_LAYER);
+        require(StationPresentation.presentationLayerFor(gameSurface) == gameLayers,
+                "Station inspector escaped the game layer stack and would cover full-screen consoles.");
+        require(StationPresentation.presentationLayerFor(new javax.swing.JPanel()) == null,
+                "Detached game surface unexpectedly acquired a presentation layer.");
+    }
     private static void validateNormalStationsStayClean() {
         Base base = new Base("TEST:B1", "TEST", Rules.DEFAULT_BASE, 200, 200);
         BaseType def = base.type();
