@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Test remote branch enumeration
+        run: python3 scripts/test-audit-branches.py
+
       - name: Audit remote branches
         run: |
           python3 scripts/audit-branches.py \

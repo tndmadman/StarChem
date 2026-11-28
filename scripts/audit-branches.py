@@ -40,10 +40,17 @@ def count_pair(left: str, right: str) -> tuple[int, int]:
 
 
 def remote_branches(remote: str) -> list[tuple[str, str]]:
-    lines = git("for-each-ref", "--format=%(refname:short) %(objectname)", f"refs/remotes/{remote}").splitlines()
-    return [(name, sha) for line in lines if " " in line
-            for name, sha in [line.split(" ", 1)]
-            if name != f"{remote}/HEAD"]
+    # Short ref names can collapse origin/HEAD to origin. Use the full name
+    # and explicitly exclude symbolic aliases before stripping refs/remotes/.
+    lines = git("for-each-ref", "--format=%(refname) %(objectname) %(symref)",
+                f"refs/remotes/{remote}/").splitlines()
+    branches = []
+    for line in lines:
+        fields = line.split()
+        if len(fields) == 2:
+            name, sha = fields
+            branches.append((name.removeprefix("refs/remotes/"), sha))
+    return branches
 
 
 def inspect_branch(ref: str, sha: str, main_sha: str, candidate_sha: str,
